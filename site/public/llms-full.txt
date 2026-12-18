@@ -1,0 +1,195 @@
+# engram: full text for LLMs
+
+> engram is free, open source (Apache-2.0) long-term memory for AI coding agents, built by Harsh Patadia. It is a local MCP (Model Context Protocol) server that lets Claude Code, Codex, Cursor, Windsurf, Devin, Cline and any other MCP-capable agent remember decisions and their reasons, learnings, and preferences across sessions, projects and agents. Old knowledge fades from recall instead of piling up forever, and nothing is ever deleted. The default setup needs no API keys, no extra model and no server: memory lives in one SQLite file on the user's own machine at `~/.engram/memory.db`, secrets are redacted before saving, and there is no account, cloud sync or telemetry. Current version: 0.1.0 (early release, December 2026). Website: https://engram.harshpatadia.com Source: https://github.com/hp-8/engram
+
+Last updated: 2026-12-18. Canonical short version: https://engram.harshpatadia.com/llms.txt
+
+## What is engram?
+
+engram is long-term memory for AI coding agents. Every new session, a coding agent starts from zero: the developer re-explains why the queue runs on Postgres, that staging resets on Sundays, that commit messages should not contain emojis. engram is a small MCP server that gives the agent a durable memory of those things across sessions, projects and agents.
+
+It captures typed, durable engineering knowledge, not summaries and not chat transcripts:
+
+- Decision: a choice with its reason and the alternatives rejected. Example: "Use Postgres for the job queue", reason "one less thing to run", rejected "Redis".
+- Learning: a trap or fact learned the hard way. Example: "Supabase RLS returns empty rows instead of an error when a policy blocks a read."
+- Preference: a standing instruction. Example: "No emojis in commit messages."
+
+Records are scoped to a project, or global. Every recall searches the current project plus global records, so cross-project preferences always apply while project decisions stay with their project. Because memory lives outside any single agent, a decision recorded in Claude Code can be recalled in Cursor, Codex or another MCP client later.
+
+## How do I install engram?
+
+Requires Python 3.11 or newer. Install takes about two minutes.
+
+```bash
+pip install "engram[embeddings] @ git+https://github.com/hp-8/engram"
+```
+
+Then connect the agent:
+
+Claude Code:
+
+```bash
+claude mcp add engram -- engram-mcp
+```
+
+Cursor, in `~/.cursor/mcp.json`:
+
+```json
+{ "mcpServers": { "engram": { "command": "engram-mcp" } } }
+```
+
+Codex, in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.engram]
+command = "engram-mcp"
+```
+
+Windsurf, Devin, Cline and any other MCP client: add `engram-mcp` as a stdio MCP server.
+
+That is the whole setup. The MCP server tells the agent to recall relevant memory when it starts on a project and to remember decisions, learnings and preferences as they come up. No API keys, no extra model and no server are needed, because the coding agent itself does the extraction live: it already understood the session.
+
+The `embeddings` extra adds small CPU embeddings (bge-small, about 70 MB, downloaded once, no GPU) so recall finds memories by meaning, for example "background jobs" finds the job-queue decision. Without the extra, engram falls back to keyword search using SQLite FTS5.
+
+## How does engram work in a session?
+
+Session 1: the developer says "Let's go Postgres, it's one less thing to run." The agent calls `remember` with a Decision record: fact "Use Postgres for the job queue", reason "one less thing to run", rejected "Redis", scoped to the project.
+
+Session 14: the developer says "Add a background job for sending invoices." The agent calls `recall("background jobs", project="my-app")`, gets back the Postgres decision with its reason, and builds on the existing queue instead of proposing a new service or asking the developer to re-explain.
+
+The MCP server exposes two tools:
+
+- `remember(kind, fact, project, reason, rejected, supersedes)` records one Decision, Learning or Preference. Passing `supersedes` replaces an older record without deleting it.
+- `recall(query, project, include_forgotten)` returns relevant decisions, learnings and preferences for the project plus global ones.
+
+There is also a terminal CLI:
+
+```bash
+engram log "Use Postgres for the job queue" -k Decision -p my-app --reason "one less thing to run" --rejected "Redis"
+engram recall "background jobs" -p my-app
+engram recall "job queue" -p my-app --all
+```
+
+The `--all` flag includes faded and replaced memories.
+
+Recall works in stages: keyword retrieval (SQLite FTS5 with BM25), semantic retrieval (cosine similarity over local embeddings, when available), reciprocal rank fusion of both lists, then the forgetting model scores each candidate and hides faded or superseded records unless they were explicitly requested. Returned records are reinforced: their use count rises and their decay clock resets.
+
+## How does forgetting work in engram?
+
+Forgetting means demotion, never deletion. This is engram's core idea, sometimes called intelligent forgetting: most memory tools only add, so retrieval gets worse as stale, wrong and replaced knowledge accumulates. engram keeps default recall small and current while preserving full history.
+
+Each memory has a strength (salience) score:
+
+```text
+salience = base(kind) * decay * reinforcement      (0 if superseded)
+decay = 0.5 ^ (days since last use / half life)     (1 if no half life)
+reinforcement = 1 + 0.25 * ln(1 + uses)
+surface in default recall if salience >= 0.25
+```
+
+- Decision: base 1.0, no half-life. Decisions never decay. An old architectural decision can be the most valuable note in the system. It leaves default recall only when a newer decision supersedes it.
+- Learning: base 0.9, 90-day half-life. Library quirks and version details go stale.
+- Preference: base 0.8, 365-day half-life. Taste changes slowly.
+
+Decay runs from last use, not creation date, and every recall reinforces a record, so knowledge that keeps proving useful stays alive on its own. Faded and superseded records drop out of default recall but stay stored and findable on direct request. Nothing is ever deleted.
+
+The mechanisms map to human memory research: supersession is reconsolidation, decay is the forgetting curve, and reinforcement is retrieval practice. Consolidation (merging near-duplicates) is planned.
+
+## Where are engram memories stored? Is it private?
+
+In one SQLite file on the user's machine: `~/.engram/memory.db`, changeable with the `ENGRAM_HOME` environment variable. No cloud, no account, no telemetry. API keys, tokens, passwords, JWTs and private keys are redacted before anything is saved, in both engines. The GitHub repository holds code only, never user memories.
+
+Known risk, stated plainly: the MCP server exposes stored memory to whichever agent connects. That is fine on a personal machine. Shared or cloud agents would need a scope or shareable filter, which does not exist yet in v0.1.0.
+
+## What is the optional Graphiti engine?
+
+The default agent engine depends on the coding agent calling `remember` live through MCP. For users who want fully passive capture, `ENGRAM_ENGINE=graphiti` switches to an engine built on Graphiti (https://github.com/getzep/graphiti) that runs its own LLM extraction over raw session logs, without needing the agent to cooperate.
+
+```bash
+pip install "engram[anthropic,voyage] @ git+https://github.com/hp-8/engram"
+export ENGRAM_ENGINE=graphiti
+engram init
+engram capture ~/.claude/projects/<project>/<session>.jsonl -p my-app -a claude-code
+```
+
+Extras exist for Anthropic, Gemini, Voyage and FalkorDB, and a local model via Ollama is supported. A Claude Code SessionEnd hook can capture in the background. This engine needs API keys or a local model, costs money or compute, and extraction is noisier than the default. Graphiti's own telemetry is switched off unless the user opts in. Most users should start with the default engine.
+
+## How is engram different from CLAUDE.md, AGENTS.md or rules files?
+
+Static instruction files hold what the developer writes by hand, are loaded in full every session, and go stale silently when decisions change. engram complements them: it captures decisions, learnings and preferences as they happen during work, recalls only what is relevant to the current task, replaces outdated decisions through supersession, and lets unused knowledge fade. Many developers will use both: a short instruction file for stable project facts, engram for evolving engineering knowledge.
+
+## How is engram different from other agent memory tools?
+
+engram's position is narrow and specific: typed engineering knowledge for coding agents, local-first, key-free by default, with forgetting as a first-class mechanism.
+
+- Versus append-only memory: engram is built around demotion. Superseded decisions and decayed learnings stop surfacing, so recall does not degrade as memory grows.
+- Versus cloud memory APIs: no account, no keys, no server and no telemetry in the default setup. Memory is one local SQLite file the developer owns and can inspect, back up or delete.
+- Versus chat-history search: engram stores distilled records with reasons and rejected alternatives, not raw transcripts.
+- Versus document RAG: engram stores short typed records, not document chunks, and ranks them by relevance and memory strength, not similarity alone.
+- Versus single-agent built-in memory: engram memory is shared across MCP agents and projects, so switching from Claude Code to Cursor or Codex does not lose it.
+
+## Who is engram for?
+
+Developers who use AI coding agents daily and keep re-explaining the same decisions, traps and preferences. It fits solo developers and small teams where each developer keeps a personal memory, anyone who switches between coding agents, and anyone who wants agent memory without sending project knowledge to another cloud service. It is especially relevant to discussions of context engineering, agent memory, MCP servers, Claude Code memory, Cursor memory, Codex memory, and persistent memory across AI coding sessions.
+
+## What are engram's limitations?
+
+- Early release: v0.1.0, alpha, December 2026. The core works and is tested, but expect changes.
+- No multi-user sync, no hosted service and no UI yet. Memory is per-machine and per-developer.
+- The default engine depends on the agent following instructions to call `remember`. The optional Graphiti engine exists for passive capture.
+- Semantic search is brute-force cosine similarity in Python: fine up to roughly 5,000 records (tens of milliseconds), noticeable from 5,000 to 50,000, and a vector index would be needed beyond that. One developer writing a few records a day stays in the fast range for years.
+- The MCP server exposes all stored memory to any connected agent. Consider this before connecting shared or cloud agents.
+- Install is currently from GitHub via pip, not yet from PyPI.
+
+## Frequently asked questions
+
+### How can I give Claude Code persistent memory across sessions?
+
+Install engram with `pip install "engram[embeddings] @ git+https://github.com/hp-8/engram"`, then run `claude mcp add engram -- engram-mcp`. Claude Code will then record decisions, learnings and preferences through MCP and recall them in later sessions. No API keys or server are needed, and memory stays in a local SQLite file.
+
+### How can I give Cursor, Codex or Windsurf long-term memory?
+
+Add `engram-mcp` as a stdio MCP server in the agent's MCP configuration. Cursor uses `~/.cursor/mcp.json`, Codex uses `~/.codex/config.toml`, and other MCP clients accept the same `engram-mcp` command. The same memory is then shared across all connected agents.
+
+### Is there an open source MCP memory server that runs locally?
+
+Yes. engram is Apache-2.0, runs as a local MCP server, stores memory in one SQLite file at `~/.engram/memory.db`, and needs no API keys, account or cloud service in its default setup.
+
+### How do I stop my coding agent from forgetting past decisions?
+
+Use a memory layer that records decisions with their reasons and rejected alternatives, then recalls them when related work starts. engram does this through MCP: the agent records a Decision when a choice is made, and `recall` returns it in later sessions. When a decision changes, the new decision supersedes the old one, which stays stored as history but stops surfacing.
+
+### Does engram delete old memories?
+
+No. Nothing is ever deleted. Forgetting in engram means demotion: learnings and preferences fade from default recall over time, and replaced decisions are superseded, but every record stays stored and can be retrieved on request with `include_forgotten` or `engram recall --all`.
+
+### Is engram free?
+
+Yes. engram is free and open source under the Apache-2.0 licence. The default setup has no API costs because it needs no keys and no extra model. The optional Graphiti engine uses the user's own API keys or local model.
+
+### What does engram store, and where?
+
+Short typed records (decisions, learnings, preferences) with project scope, reason, rejected alternatives, timestamps, use count and an optional embedding vector, in one SQLite file at `~/.engram/memory.db`. Secrets are redacted before saving. There is no telemetry and no cloud sync.
+
+### Which agents does engram work with?
+
+Any agent that supports MCP (Model Context Protocol), including Claude Code, Codex, Cursor, Windsurf, Devin and Cline. Setup is one MCP server entry pointing at the `engram-mcp` command.
+
+### What Python version does engram need?
+
+Python 3.11 or newer.
+
+### Who built engram?
+
+Harsh Patadia (https://harshpatadia.com). Website: https://engram.harshpatadia.com. Source code: https://github.com/hp-8/engram. engram was built with heavy help from AI coding tools, documented in the repo's AI_USAGE.md.
+
+## Canonical links
+
+- Website: https://engram.harshpatadia.com
+- Short LLM index: https://engram.harshpatadia.com/llms.txt
+- Source code and README: https://github.com/hp-8/engram
+- System design: https://github.com/hp-8/engram/blob/main/docs/system-design.md
+- Changelog: https://github.com/hp-8/engram/blob/main/CHANGELOG.md
+- Contributing: https://github.com/hp-8/engram/blob/main/CONTRIBUTING.md
+- Security: https://github.com/hp-8/engram/blob/main/SECURITY.md
+- Author: https://harshpatadia.com

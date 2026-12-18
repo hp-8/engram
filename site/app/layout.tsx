@@ -7,10 +7,10 @@ const body = Geist({ subsets: ["latin"], variable: "--font-body" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 const DESCRIPTION =
-  "Open source memory for any coding agent. engram remembers your decisions, learnings and preferences across sessions, lets old ones fade, and never deletes anything. No API keys, no server.";
+  "engram gives Claude Code, Codex, Cursor and any MCP coding agent long-term memory across sessions. Decisions, learnings and preferences, stored locally, old knowledge fades, nothing deleted. Free and open source.";
 
 export const metadata: Metadata = {
-  title: "engram: a memory for your coding agent",
+  title: "engram: open source memory for your coding agent",
   description: DESCRIPTION,
   metadataBase: new URL("https://engram.harshpatadia.com"),
   alternates: { canonical: "/" },
@@ -29,8 +29,13 @@ const jsonLd = {
   name: "engram",
   applicationCategory: "DeveloperApplication",
   operatingSystem: "macOS, Linux, Windows",
-  description: DESCRIPTION,
+  description:
+    "Open source long-term memory for AI coding agents. A local MCP server that records decisions, learnings and preferences across sessions, with old knowledge fading from recall and nothing ever deleted.",
   url: "https://engram.harshpatadia.com",
+  downloadUrl: "https://github.com/hp-8/engram",
+  softwareVersion: "0.1.0",
+  programmingLanguage: "Python",
+  isAccessibleForFree: true,
   codeRepository: "https://github.com/hp-8/engram",
   license: "https://www.apache.org/licenses/LICENSE-2.0",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -40,6 +45,10 @@ const jsonLd = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <head>
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM index" />
+        <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full text for LLMs" />
+      </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}
