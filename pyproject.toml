@@ -5,12 +5,13 @@ description = "Engineering memory for AI coding sessions: typed decisions and le
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
-dependencies = ["graphiti-core[falkordblite]>=1.0,<2", "mcp>=2,<3"]
+dependencies = ["mcp>=2,<3"]
 
 [project.optional-dependencies]
-anthropic = ["graphiti-core[anthropic]>=1.0,<2"]
-gemini = ["graphiti-core[google-genai]>=1.0,<2"]
-voyage = ["graphiti-core[voyageai]>=1.0,<2"]
+graphiti = ["graphiti-core[falkordblite]>=1.0,<2"]
+anthropic = ["graphiti-core[falkordblite,anthropic]>=1.0,<2"]
+gemini = ["graphiti-core[falkordblite,google-genai]>=1.0,<2"]
+voyage = ["graphiti-core[falkordblite,voyageai]>=1.0,<2"]
 falkordb = ["graphiti-core[falkordb]>=1.0,<2"]
 dev = ["pytest>=8"]
 

@@ -1,129 +1,102 @@
 # engram
 
-Engineering memory for any AI coding agent. engram pulls the decisions, learnings and
-preferences out of your agent sessions and keeps them across projects. It also
-forgets in a sensible way, so old, wrong or unused knowledge stops getting in your way.
+Engineering memory for any AI coding agent. engram keeps the decisions, learnings and
+preferences from your coding sessions across projects and agents. It also forgets in a
+sensible way, so old, wrong or unused knowledge stops getting in your way.
 
-Built on [Graphiti](https://github.com/getzep/graphiti) (Apache 2.0).
-
-## The idea
-
-**Typed records, not summaries.** Extraction looks for three kinds of record:
-
-| Type | Example | How it forgets |
-|------|---------|----------------|
-| Decision | "Chose Postgres over Redis for queues because we already run it" | Never decays. Goes away only when a newer decision replaces it |
-| Learning | "Supabase RLS returns empty rows instead of erroring" | Fades with a 90 day half life unless it keeps proving useful |
-| Preference | "No emojis in UI copy" | Fades slowly, with a 365 day half life |
-
-A session with nothing durable in it should produce nothing.
-
-**Forgetting is demotion, not deletion.** Every record stays in the graph. Salience only
-decides whether it shows up on its own:
-
-- *Supersession*: Graphiti marks a contradicted fact with `invalid_at`. It drops out of
-  default recall but remains as history.
-- *Decay*: each record type has its own half life (see `src/engram/forgetting.py`).
-- *Reinforcement*: each time a memory comes back in recall its score goes up, so
-  useful knowledge stays near the top.
-
-`engram recall --all` shows everything, including demoted and superseded records.
-
-**Public tool, private data.** This repo holds only code. Your memory lives in a local
-graph file in `ENGRAM_HOME` (default `~/.engram`), and secrets are redacted
-before anything is written.
+No API keys, no model, no server. Your agent already understood the session, so it does
+the extraction. engram stores, ranks and forgets.
 
 ## Quickstart
 
-No Docker, no server. Memory is one embedded graph file in `~/.engram`.
-
 ```bash
-pip install -e ".[anthropic,voyage]"     # or [gemini], or nothing for OpenAI / local
-export ANTHROPIC_API_KEY=... VOYAGE_API_KEY=...
-engram init
-engram log "Decided to use Graphiti over Mem0 because of temporal supersession" -p engram
-engram recall "why graphiti" -p engram
+pip install -e .
+claude mcp add engram -- engram-mcp      # or add engram-mcp to any MCP client
 ```
 
-### Models
+That's it. The MCP server tells the agent when to `recall` and when to `remember`.
+Memory is one SQLite file in `~/.engram`.
 
-engram picks the extraction LLM from whichever key you have set: Anthropic, OpenAI or
-Google. Embeddings come from Voyage, OpenAI or Google. With no keys at all it runs fully
-local through any OpenAI compatible server, like Ollama (`qwen3:8b` and `nomic-embed-text`
-by default). Override anything with `ENGRAM_LLM`, `ENGRAM_EMBEDDER` and friends in
-`.env.example`.
+From the terminal:
 
-### Storage
+```bash
+engram log "Use Postgres for the job queue" -k Decision -p myapp --reason "one less service" --rejected "Redis"
+engram recall "job queue" -p myapp
+```
 
-| `ENGRAM_BACKEND` | What you need |
-|---|---|
-| `embedded` (default) | Nothing. A single file in `ENGRAM_HOME` |
-| `falkordb` | A FalkorDB server, `pip install -e ".[falkordb]"` |
-| `neo4j` | `docker compose up -d` |
+## The idea
 
-Graphiti's anonymous telemetry is switched off by default. Set
-`GRAPHITI_TELEMETRY_ENABLED=true` if you want to send it.
+**Typed records, not summaries.**
+
+| Type | Example | How it forgets |
+|------|---------|----------------|
+| Decision | "Use Postgres for the job queue, not Redis, to run one less service" | Never decays. Goes away only when a newer decision replaces it |
+| Learning | "Supabase RLS returns empty rows instead of erroring" | Fades with a 90 day half life unless it keeps proving useful |
+| Preference | "No emojis in UI copy" | Fades slowly, with a 365 day half life |
+
+**Forgetting is demotion, not deletion.** Every record stays. Salience only decides whether
+it shows up on its own:
+
+- *Supersession*: when a new record replaces an old one (`supersedes`), the old one drops
+  out of default recall but stays as history.
+- *Decay*: each type has its own half life (`src/engram/forgetting.py`).
+- *Reinforcement*: each time a memory comes back in recall its score goes up.
+
+`engram recall --all` shows everything, including demoted and superseded records.
+
+**Public tool, private data.** This repo holds only code. Your memory lives in
+`ENGRAM_HOME` (default `~/.engram`), and secrets are redacted before anything is written.
 
 ## Works with any agent
 
-Two ways in, and neither is tied to one vendor:
+Anything that speaks MCP can use engram: Claude Code, Codex, Cursor, Windsurf, Devin,
+Cline and most others. Meta's Muse Code is reported to take MCP servers through an
+`mcp_servers` block in its settings file. Not yet verified first hand.
 
-- **MCP** (`engram-mcp`): any agent that speaks MCP can `recall` and `remember` live.
-  That includes Claude Code, Codex, Cursor, Windsurf, Devin, Cline and most others.
-  Meta's Muse Code is reported to take MCP servers through an `mcp_servers` block in its
-  settings file (stdio is enough for engram). Not yet verified first hand.
-- **Capture**: feed in a finished session from a file or stdin. JSONL chat logs (Claude Code,
-  Codex and most OpenAI style logs) and plain text or markdown exports work out of the box.
+## Optional: the Graphiti engine
+
+If you have API keys or a local model, `ENGRAM_ENGINE=graphiti` switches to an engine
+built on [Graphiti](https://github.com/getzep/graphiti) (Apache 2.0). engram then runs its
+own LLM extraction over raw session logs, without needing the agent to cooperate:
 
 ```bash
-engram capture ~/.claude/projects/<project>/<session>.jsonl -p myproject -a claude-code
-engram capture ~/.codex/sessions/<session>.jsonl -p myproject -a codex
-cat cursor-export.md | engram capture - -p myproject -a cursor
+pip install -e ".[anthropic,voyage]"     # or [gemini], [graphiti] for OpenAI or local
+export ENGRAM_ENGINE=graphiti ANTHROPIC_API_KEY=... VOYAGE_API_KEY=...
+engram init
+engram capture ~/.claude/projects/<project>/<session>.jsonl -p myapp -a claude-code
+cat cursor-export.md | engram capture - -p myapp -a cursor
 ```
 
-### Automatic capture on session end
-
-`engram hook` captures in the background and never blocks or fails your agent. Claude Code,
-in `~/.claude/settings.json`:
+Session end hook for Claude Code (`~/.claude/settings.json`), runs in the background and
+never blocks or fails the agent:
 
 ```json
-{
-  "hooks": {
-    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "engram hook -a claude-code" }] }]
-  }
-}
+{ "hooks": { "SessionEnd": [{ "hooks": [{ "type": "command", "command": "engram hook -a claude-code" }] }] } }
 ```
 
-Any other agent that can run a command after a session:
-
-```bash
-engram hook -a codex --transcript path/to/session.jsonl --cwd path/to/project
-```
-
-The project name comes from the git repo you were working in. Small sessions are skipped,
-and errors go to `~/.engram/hook.log`.
-
-A new agent with an unusual format needs one small adapter in `src/engram/capture.py`.
+The extraction model comes from whichever key is set (Anthropic, OpenAI, Google), else a
+local OpenAI compatible server like Ollama. Storage is an embedded graph file by default,
+with FalkorDB or Neo4j (`docker compose up -d`) as options. See `.env.example`.
+Graphiti's telemetry is off by default.
 
 ## Layout
 
 ```
 src/engram/
+  local_store.py     default engine: SQLite + full text search
+  graphiti_store.py  optional Graphiti engine
+  engine.py          picks the engine
   records.py         record types and extraction instructions
   forgetting.py      decay, reinforcement and surfacing policy
-  store.py           Graphiti wrapper (remember / recall)
-  capture.py         session adapters (jsonl, text, stdin)
-  hook.py            background capture on session end
   secrets_filter.py  redaction before writes
-  usage.py           local reinforcement ledger (sqlite)
+  capture.py, hook.py, providers.py   Graphiti engine only
   cli.py, mcp_server.py
 ```
 
 ## Roadmap
 
-- [x] Session end hook that captures automatically
+- [x] Agent does extraction, no keys needed
+- [x] Optional Graphiti engine: any LLM provider or local, embedded graph, session end hook
+- [ ] Small CPU embeddings for better recall than keyword search
 - [ ] Consolidation: merge near duplicate learnings into one stronger record
-- [ ] Ask the user to confirm suggested supersessions
-- [ ] Proactive recall: surface relevant decisions when a session starts in a project
-- [x] Embedded default backend, no Docker
-- [x] Any LLM provider, or fully local
+- [ ] Proactive recall when a session starts in a project

@@ -1,6 +1,5 @@
 """Thin layer over Graphiti: typed extraction in, salience-ranked recall out."""
 
-from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from graphiti_core import Graphiti
@@ -11,19 +10,9 @@ from engram.providers import RRFOnly, embedder, graph_driver, llm_runtime
 from engram.forgetting import salience, should_surface
 from engram.records import EDGE_TYPES, EXTRACTION_INSTRUCTIONS
 from engram.secrets_filter import redact
+from engram.local_store import GLOBAL_GROUP, Memory
 from engram.usage import UsageLedger
 
-GLOBAL_GROUP = "global"
-
-
-@dataclass
-class Memory:
-    uuid: str
-    kind: str
-    fact: str
-    project: str
-    score: float
-    superseded: bool
 
 
 class Store:
@@ -55,6 +44,11 @@ class Store:
             custom_extraction_instructions=EXTRACTION_INSTRUCTIONS,
             group_id=project,
         )
+
+    async def remember_record(self, kind, fact, project=GLOBAL_GROUP, reason="", rejected="", supersedes=None) -> str:
+        text = f"{kind}: {fact}" + (f" Reason: {reason}." if reason else "") + (f" Rejected: {rejected}." if rejected else "")
+        await self.remember(text, project, source="agent")
+        return "graphiti"
 
     async def recall(
         self,

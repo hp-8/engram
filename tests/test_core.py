@@ -25,3 +25,23 @@ def test_capture_any_jsonl():
 
     raw = '{"message":{"role":"user","content":"Redis?"}}\n{"payload":{"role":"assistant","content":[{"type":"output_text","text":"Postgres."}]}}\nnot json'
     assert chat_jsonl(raw) == "user: Redis?\nassistant: Postgres."
+
+
+def test_local_store_supersedes_and_recalls(tmp_path):
+    import asyncio
+
+    from engram.local_store import LocalStore
+
+    async def flow():
+        store = LocalStore(tmp_path)
+        old = await store.remember_record("Decision", "Use Redis for the job queue", "app", reason="fast")
+        await store.remember_record("Decision", "Use Postgres for the job queue", "app", supersedes=old,
+                                    reason="one less service", rejected="Redis")
+        live = await store.recall("job queue", ["app"])
+        everything = await store.recall("job queue", ["app"], include_forgotten=True)
+        await store.close()
+        return live, everything
+
+    live, everything = asyncio.run(flow())
+    assert [m.fact for m in live] == ["Use Postgres for the job queue"]
+    assert any(m.superseded for m in everything)
