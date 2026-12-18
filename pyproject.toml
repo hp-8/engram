@@ -1,11 +1,26 @@
 [project]
 name = "engram"
 version = "0.1.0"
-description = "Engineering memory for AI coding sessions: typed decisions and learnings, with intelligent forgetting, on top of Graphiti."
+description = "Open source memory for any coding agent: decisions, learnings and preferences that persist, fade and get replaced. MCP server, local only."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
+authors = [{ name = "Harsh Patadia" }]
+keywords = ["mcp", "mcp-server", "memory", "ai-agents", "coding-agent", "claude-code", "cursor", "codex", "llm", "rag"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = ["mcp>=2,<3"]
+
+[project.urls]
+Homepage = "https://engram.harshpatadia.com"
+Repository = "https://github.com/hp-8/engram"
+Changelog = "https://github.com/hp-8/engram/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 embeddings = ["fastembed>=0.10"]
