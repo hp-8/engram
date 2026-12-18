@@ -50,6 +50,8 @@ Two ways in, and neither is tied to one vendor:
 
 - **MCP** (`engram-mcp`): any agent that speaks MCP can `recall` and `remember` live.
   That includes Claude Code, Codex, Cursor, Windsurf, Devin, Cline and most others.
+  Meta's Muse Code is reported to take MCP servers through an `mcp_servers` block in its
+  settings file (stdio is enough for engram). Not yet verified first hand.
 - **Capture**: feed in a finished session from a file or stdin. JSONL chat logs (Claude Code,
   Codex and most OpenAI style logs) and plain text or markdown exports work out of the box.
 
@@ -58,6 +60,28 @@ engram capture ~/.claude/projects/<project>/<session>.jsonl -p myproject -a clau
 engram capture ~/.codex/sessions/<session>.jsonl -p myproject -a codex
 cat cursor-export.md | engram capture - -p myproject -a cursor
 ```
+
+### Automatic capture on session end
+
+`engram hook` captures in the background and never blocks or fails your agent. Claude Code,
+in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "engram hook -a claude-code" }] }]
+  }
+}
+```
+
+Any other agent that can run a command after a session:
+
+```bash
+engram hook -a codex --transcript path/to/session.jsonl --cwd path/to/project
+```
+
+The project name comes from the git repo you were working in. Small sessions are skipped,
+and errors go to `~/.engram/hook.log`.
 
 A new agent with an unusual format needs one small adapter in `src/engram/capture.py`.
 
@@ -69,6 +93,7 @@ src/engram/
   forgetting.py      decay, reinforcement and surfacing policy
   store.py           Graphiti wrapper (remember / recall)
   capture.py         session adapters (jsonl, text, stdin)
+  hook.py            background capture on session end
   secrets_filter.py  redaction before writes
   usage.py           local reinforcement ledger (sqlite)
   cli.py, mcp_server.py
@@ -76,7 +101,7 @@ src/engram/
 
 ## Roadmap
 
-- [ ] Session end hook that captures automatically
+- [x] Session end hook that captures automatically
 - [ ] Consolidation: merge near duplicate learnings into one stronger record
 - [ ] Ask the user to confirm suggested supersessions
 - [ ] Proactive recall: surface relevant decisions when a session starts in a project

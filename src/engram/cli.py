@@ -4,10 +4,12 @@
   engram log "text" -p project         record a decision or learning by hand
   engram capture <file|-> -p project -a codex
   engram recall "query" -p project [--all]
+  engram hook [-a agent] [--transcript file --cwd dir]   session end hook, runs in background
 """
 
 import argparse
 import asyncio
+import sys
 
 from engram.capture import ADAPTERS, read_session
 from engram.store import GLOBAL_GROUP, Store
@@ -41,6 +43,16 @@ async def _run(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "hook":
+        hook_parser = argparse.ArgumentParser(prog="engram hook")
+        hook_parser.add_argument("-a", "--agent", default="claude-code")
+        hook_parser.add_argument("--transcript")
+        hook_parser.add_argument("--cwd")
+        hook_args = hook_parser.parse_args(sys.argv[2:])
+        from engram.hook import run
+
+        run(hook_args.agent, hook_args.transcript, hook_args.cwd)
+        return
     parser = argparse.ArgumentParser(prog="engram")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("init")
