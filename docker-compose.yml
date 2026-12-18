@@ -1,0 +1,8 @@
+# Local, private graph store. Data stays on your machine in ./data (gitignored).
+services:
+  neo4j:
+    image: neo4j:5.26
+    ports: ["7474:7474", "7687:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/engram-local
+    volumes: ["./data/neo4j:/data"]
