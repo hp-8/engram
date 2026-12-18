@@ -7,13 +7,13 @@ const body = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"],
 const code = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-code" });
 
 export const metadata: Metadata = {
-  title: "engram: memory for coding agents that forgets on purpose",
+  title: "engram: a memory for your coding agent",
   description:
     "Open source long term memory for any coding agent. Decisions, learnings and preferences that persist, fade and get replaced, with no API keys and no server.",
   metadataBase: new URL("https://engram.harshpatadia.com"),
   openGraph: {
     title: "engram",
-    description: "Memory for coding agents that forgets on purpose.",
+    description: "Your coding agent forgets everything. engram helps it remember.",
     url: "https://engram.harshpatadia.com",
     type: "website",
   },

@@ -27,10 +27,10 @@ export default function Home() {
 
       <Pad>
         <div className="lead">
-          <h1 id="headline">Your agent forgot why you chose Postgres. Again.</h1>
+          <h1 id="headline">Your coding agent forgets everything.</h1>
           <p className="lead__sub">
-            engram gives any coding agent a memory of your decisions and learnings. Decisions stay until you replace
-            them. Stale learnings fade. Nothing is deleted.
+            engram helps it remember the stuff that matters, like why you made a call or what tripped you up last
+            time. Old stuff fades on its own, and nothing ever gets lost.
           </p>
           <div className="lead__actions">
             <Copy text={INSTALL} label="install command" />
@@ -42,7 +42,7 @@ export default function Home() {
       </Pad>
 
       <footer className="foot">
-        <span>Open source. Works with any MCP agent. No keys, no server.</span>
+        <span>Free and open source. Works with any agent that supports MCP.</span>
         <span>
           By <a href="https://harshpatadia.com">Harsh Patadia</a>
         </span>

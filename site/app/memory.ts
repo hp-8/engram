@@ -28,11 +28,11 @@ export type Entry = {
 
 // Example memories for the demo. Not real user data.
 export const ENTRIES: Entry[] = [
-  { id: "a3f9", kind: "Decision", day: 0, fact: "Use Redis for the job queue.", reason: "fast to set up", supersededAt: 210 },
+  { id: "a3f9", kind: "Decision", day: 0, fact: "Use Redis for the job queue.", reason: "it was quick to set up", supersededAt: 210 },
   { id: "b71c", kind: "Learning", day: 12, fact: "Supabase RLS returns empty rows, not an error, when a policy blocks a read.", recalls: [70, 160, 290, 410] },
   { id: "c204", kind: "Preference", day: 30, fact: "No emojis in UI copy or commit messages." },
   { id: "d88e", kind: "Learning", day: 45, fact: "The staging database resets every Sunday night." },
-  { id: "e5b2", kind: "Decision", day: 210, fact: "Use Postgres for the job queue.", reason: "one less service to run", rejected: "Redis", supersedes: "a3f9" },
+  { id: "e5b2", kind: "Decision", day: 210, fact: "Use Postgres for the job queue.", reason: "it's one less thing to run", rejected: "Redis", supersedes: "a3f9" },
   { id: "f016", kind: "Learning", day: 300, fact: "Webhook retries arrive out of order; dedupe on event id." },
 ];
 

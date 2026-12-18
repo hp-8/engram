@@ -68,7 +68,7 @@ export function Pad({ children }: { children: React.ReactNode }) {
 
         <div className="log" aria-live="polite">
           <p className="log__caption">
-            What your agent remembers in one project. Drag the date.
+            Here's what an agent might remember on a project. Drag the date to see it age.
           </p>
           <ol className="entries">
             {shown.map((entry) => {
@@ -84,11 +84,11 @@ export function Pad({ children }: { children: React.ReactNode }) {
                     {entry.rejected && <span className="entry__why"> Rejected: {entry.rejected}.</span>}
                   </p>
                   <span className="entry__meta">
-                    {s.superseded && <span className="mark mark--red">Replaced, kept as history</span>}
+                    {s.superseded && <span className="mark mark--red">Replaced, still on file</span>}
                     {!s.superseded && s.lastRecall !== null && (
                       <span className="stamp">Recalled D{s.lastRecall}</span>
                     )}
-                    {status === "faded" && <span className="mark">Demoted, still stored</span>}
+                    {status === "faded" && <span className="mark">Fading, still on file</span>}
                     {status !== "superseded" && <span className="entry__score">{s.score.toFixed(2)}</span>}
                   </span>
                 </li>
