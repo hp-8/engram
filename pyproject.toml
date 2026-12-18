@@ -1,5 +1,5 @@
 [project]
-name = "engram"
+name = "agent-engram"
 version = "0.1.0"
 description = "Open source memory for any coding agent: decisions, learnings and preferences that persist, fade and get replaced. MCP server, local only."
 readme = "README.md"
