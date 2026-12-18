@@ -1,4 +1,4 @@
-# Local, private graph store. Data stays on your machine in ./data (gitignored).
+# Optional. Only needed for ENGRAM_BACKEND=neo4j; the default embedded backend needs nothing.
 services:
   neo4j:
     image: neo4j:5.26

@@ -30,19 +30,39 @@ decides whether it shows up on its own:
 `engram recall --all` shows everything, including demoted and superseded records.
 
 **Public tool, private data.** This repo holds only code. Your memory lives in a local
-graph database and in `ENGRAM_HOME` (default `~/.engram`), and secrets are redacted
+graph file in `ENGRAM_HOME` (default `~/.engram`), and secrets are redacted
 before anything is written.
 
 ## Quickstart
 
+No Docker, no server. Memory is one embedded graph file in `~/.engram`.
+
 ```bash
-cp .env.example .env            # add OPENAI_API_KEY (Graphiti's default LLM)
-docker compose up -d            # local Neo4j
-pip install -e ".[dev]"
+pip install -e ".[anthropic,voyage]"     # or [gemini], or nothing for OpenAI / local
+export ANTHROPIC_API_KEY=... VOYAGE_API_KEY=...
 engram init
 engram log "Decided to use Graphiti over Mem0 because of temporal supersession" -p engram
 engram recall "why graphiti" -p engram
 ```
+
+### Models
+
+engram picks the extraction LLM from whichever key you have set: Anthropic, OpenAI or
+Google. Embeddings come from Voyage, OpenAI or Google. With no keys at all it runs fully
+local through any OpenAI compatible server, like Ollama (`qwen3:8b` and `nomic-embed-text`
+by default). Override anything with `ENGRAM_LLM`, `ENGRAM_EMBEDDER` and friends in
+`.env.example`.
+
+### Storage
+
+| `ENGRAM_BACKEND` | What you need |
+|---|---|
+| `embedded` (default) | Nothing. A single file in `ENGRAM_HOME` |
+| `falkordb` | A FalkorDB server, `pip install -e ".[falkordb]"` |
+| `neo4j` | `docker compose up -d` |
+
+Graphiti's anonymous telemetry is switched off by default. Set
+`GRAPHITI_TELEMETRY_ENABLED=true` if you want to send it.
 
 ## Works with any agent
 
@@ -105,4 +125,5 @@ src/engram/
 - [ ] Consolidation: merge near duplicate learnings into one stronger record
 - [ ] Ask the user to confirm suggested supersessions
 - [ ] Proactive recall: surface relevant decisions when a session starts in a project
-- [ ] Choose a lighter default backend (FalkorDB or embedded) so Docker isn't required
+- [x] Embedded default backend, no Docker
+- [x] Any LLM provider, or fully local

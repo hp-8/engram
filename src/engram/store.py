@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from graphiti_core import Graphiti
-from graphiti_core.driver.neo4j_driver import Neo4jDriver
 from graphiti_core.nodes import EpisodeType
 
 from engram.config import Config
+from engram.providers import RRFOnly, embedder, graph_driver, llm_runtime
 from engram.forgetting import salience, should_surface
 from engram.records import EDGE_TYPES, EXTRACTION_INSTRUCTIONS
 from engram.secrets_filter import redact
@@ -29,8 +29,12 @@ class Memory:
 class Store:
     def __init__(self, config: Config | None = None):
         self.config = config or Config.load()
-        driver = Neo4jDriver(self.config.neo4j_uri, self.config.neo4j_user, self.config.neo4j_password)
-        self.graphiti = Graphiti(driver)
+        self.graphiti = Graphiti(
+            graph_driver(self.config),
+            llm_runtime=llm_runtime(self.config),
+            embedder=embedder(self.config),
+            cross_encoder=RRFOnly(),
+        )
         self.ledger = UsageLedger(self.config.home / "usage.db")
 
     async def setup(self) -> None:
