@@ -1,7 +1,7 @@
 # engram
 
-Engineering memory for AI coding sessions. engram pulls the decisions, learnings and
-preferences out of your Claude sessions and keeps them across projects. It also
+Engineering memory for any AI coding agent. engram pulls the decisions, learnings and
+preferences out of your agent sessions and keeps them across projects. It also
 forgets in a sensible way, so old, wrong or unused knowledge stops getting in your way.
 
 Built on [Graphiti](https://github.com/getzep/graphiti) (Apache 2.0).
@@ -44,17 +44,22 @@ engram log "Decided to use Graphiti over Mem0 because of temporal supersession" 
 engram recall "why graphiti" -p engram
 ```
 
-Capture a Claude Code session:
+## Works with any agent
+
+Two ways in, and neither is tied to one vendor:
+
+- **MCP** (`engram-mcp`): any agent that speaks MCP can `recall` and `remember` live.
+  That includes Claude Code, Codex, Cursor, Windsurf, Devin, Cline and most others.
+- **Capture**: feed in a finished session from a file or stdin. JSONL chat logs (Claude Code,
+  Codex and most OpenAI style logs) and plain text or markdown exports work out of the box.
 
 ```bash
-engram capture ~/.claude/projects/<project>/<session>.jsonl -p myproject
+engram capture ~/.claude/projects/<project>/<session>.jsonl -p myproject -a claude-code
+engram capture ~/.codex/sessions/<session>.jsonl -p myproject -a codex
+cat cursor-export.md | engram capture - -p myproject -a cursor
 ```
 
-Use from Claude Code as an MCP server:
-
-```bash
-claude mcp add engram -- engram-mcp
-```
+A new agent with an unusual format needs one small adapter in `src/engram/capture.py`.
 
 ## Layout
 
@@ -63,7 +68,7 @@ src/engram/
   records.py         record types and extraction instructions
   forgetting.py      decay, reinforcement and surfacing policy
   store.py           Graphiti wrapper (remember / recall)
-  capture.py         Claude Code transcript reader
+  capture.py         session adapters (jsonl, text, stdin)
   secrets_filter.py  redaction before writes
   usage.py           local reinforcement ledger (sqlite)
   cli.py, mcp_server.py

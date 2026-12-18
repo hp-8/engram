@@ -18,3 +18,10 @@ def test_forgetting_policy():
 def test_secrets_redacted():
     out = redact("key sk-abcdefghijklmnopqrstuvwx password=hunter22 chose Postgres")
     assert "sk-abc" not in out and "hunter22" not in out and "chose Postgres" in out
+
+
+def test_capture_any_jsonl():
+    from engram.capture import chat_jsonl
+
+    raw = '{"message":{"role":"user","content":"Redis?"}}\n{"payload":{"role":"assistant","content":[{"type":"output_text","text":"Postgres."}]}}\nnot json'
+    assert chat_jsonl(raw) == "user: Redis?\nassistant: Postgres."

@@ -2,15 +2,14 @@
 
   engram init                          create graph indices
   engram log "text" -p project         record a decision or learning by hand
-  engram capture transcript.jsonl -p project
+  engram capture <file|-> -p project -a codex
   engram recall "query" -p project [--all]
 """
 
 import argparse
 import asyncio
-from pathlib import Path
 
-from engram.capture import transcript_text
+from engram.capture import ADAPTERS, read_session
 from engram.store import GLOBAL_GROUP, Store
 
 
@@ -24,11 +23,11 @@ async def _run(args: argparse.Namespace) -> None:
             await store.remember(args.text, args.project, source="manual")
             print("Recorded.")
         elif args.command == "capture":
-            text = transcript_text(Path(args.transcript))
+            text = read_session(args.source, args.format)
             if not text.strip():
                 print("Nothing to capture.")
                 return
-            await store.remember(text, args.project, source="claude-session")
+            await store.remember(text, args.project, source=f"{args.agent}-session")
             print("Captured.")
         elif args.command == "recall":
             memories = await store.recall(args.query, [args.project], include_forgotten=args.all)
@@ -49,7 +48,9 @@ def main() -> None:
     log.add_argument("text")
     log.add_argument("-p", "--project", default=GLOBAL_GROUP)
     cap = sub.add_parser("capture")
-    cap.add_argument("transcript")
+    cap.add_argument("source", help="session file, or - to read from stdin")
+    cap.add_argument("-f", "--format", default="auto", choices=["auto", *ADAPTERS])
+    cap.add_argument("-a", "--agent", default="agent", help="label only, e.g. claude-code, codex, cursor")
     cap.add_argument("-p", "--project", default=GLOBAL_GROUP)
     rec = sub.add_parser("recall")
     rec.add_argument("query")
