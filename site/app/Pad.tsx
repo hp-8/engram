@@ -61,10 +61,6 @@ export function Pad({ children }: { children: React.ReactNode }) {
             </output>
           </div>
         </div>
-        <div className="padhead__box padhead__box--sheet">
-          <span className="padhead__label">Sheet</span>
-          <span className="padhead__value">1 of 4</span>
-        </div>
       </header>
 
       <div className="sheet__body">
@@ -72,7 +68,7 @@ export function Pad({ children }: { children: React.ReactNode }) {
 
         <div className="log" aria-live="polite">
           <p className="log__caption">
-            Example memories from one project. Drag the date and watch them age.
+            What your agent remembers in one project. Drag the date.
           </p>
           <ol className="entries">
             {shown.map((entry) => {
