@@ -60,9 +60,9 @@ export function Demo() {
     <section className="demo" ref={card} aria-labelledby="demo-h">
       <div className="demo__head">
         <h2 id="demo-h" className="demo__title">
-          Your agent's memory, over time
+          How memories age
         </h2>
-        <p className="demo__caption">Drag the timeline. Watch what sticks, what fades, and what gets replaced.</p>
+        <p className="demo__caption">Drag the timeline to move through a project's life.</p>
       </div>
 
       <div className="panel">
@@ -121,14 +121,15 @@ export function Demo() {
                   {entry.reason && <span className="row__why">Because {entry.reason}.</span>}
                 </p>
                 <span className="row__meta">
-                  {s.superseded && <span className="tag tag--replaced">Replaced, still on file</span>}
-                  {status === "faded" && <span className="tag">Fading, still on file</span>}
+                  {s.superseded && <span className="tag tag--replaced">Replaced by a newer decision, kept in history</span>}
+                  {status === "faded" && <span className="tag">Faded from recall, still stored</span>}
+                  {status === "live" && entry.kind === "Decision" && <span className="tag">Kept until replaced</span>}
                   {!s.superseded && s.lastRecall !== null && (
                     <span className="tag tag--recall" key={s.lastRecall}>
                       Recalled day {s.lastRecall}
                     </span>
                   )}
-                  <span className="row__bar" aria-hidden="true">
+                  <span className="row__bar" title={`Strength ${s.score.toFixed(2)}`} aria-hidden="true">
                     <span style={{ transform: `scaleX(${Math.min(s.score, 1)})` }} />
                   </span>
                 </span>
@@ -136,6 +137,29 @@ export function Demo() {
             );
           })}
         </ol>
+
+        <dl className="legend">
+          <div>
+            <dt><span className="legend__bar" aria-hidden="true" /> Strength</dt>
+            <dd>How likely a memory comes up on its own. Below the line, it stops surfacing.</dd>
+          </div>
+          <div>
+            <dt><span className="chip chip--decision">Decision</span></dt>
+            <dd>Never fades. It only steps aside when a newer decision replaces it.</dd>
+          </div>
+          <div>
+            <dt><span className="chip chip--learning">Learning</span></dt>
+            <dd>Fades over about 3 months. Every recall makes it stronger again.</dd>
+          </div>
+          <div>
+            <dt><span className="chip chip--preference">Preference</span></dt>
+            <dd>Fades slowly, over about a year.</dd>
+          </div>
+        </dl>
+        <p className="legend__foot">
+          Nothing is ever deleted. Faded and replaced memories stay stored, and your agent can still find them when it
+          asks directly.
+        </p>
       </div>
     </section>
   );

@@ -9,7 +9,7 @@ import { ArrowIcon, GitHubMark } from "./icons";
 gsap.registerPlugin(useGSAP);
 
 export const REPO = "https://github.com/hp-8/engram";
-const INSTALL = `pip install "engram[embeddings] @ git+${REPO}"`;
+export const INSTALL = `pip install "engram[embeddings] @ git+${REPO}"`;
 const HEADLINE = "Your coding agent forgets everything.";
 
 export function Hero() {
@@ -94,7 +94,7 @@ export function Hero() {
       </h1>
       <p className="hero__sub">
         engram helps it remember the stuff that matters, like why you made a call or what tripped you up last time.
-        Old stuff fades on its own, and nothing ever gets lost.
+        Old stuff fades from recall but stays stored, so nothing is ever deleted.
       </p>
 
       <div className="hero__actions">
