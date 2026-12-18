@@ -21,7 +21,7 @@ Records are scoped to a project, or global. Every recall searches the current pr
 Requires Python 3.11 or newer. Install takes about two minutes.
 
 ```bash
-pip install "engram[embeddings] @ git+https://github.com/hp-8/engram"
+pip install "agent-engram[embeddings] @ git+https://github.com/hp-8/engram"
 ```
 
 Then connect the agent:
@@ -106,7 +106,7 @@ Known risk, stated plainly: the MCP server exposes stored memory to whichever ag
 The default agent engine depends on the coding agent calling `remember` live through MCP. For users who want fully passive capture, `ENGRAM_ENGINE=graphiti` switches to an engine built on Graphiti (https://github.com/getzep/graphiti) that runs its own LLM extraction over raw session logs, without needing the agent to cooperate.
 
 ```bash
-pip install "engram[anthropic,voyage] @ git+https://github.com/hp-8/engram"
+pip install "agent-engram[anthropic,voyage] @ git+https://github.com/hp-8/engram"
 export ENGRAM_ENGINE=graphiti
 engram init
 engram capture ~/.claude/projects/<project>/<session>.jsonl -p my-app -a claude-code
@@ -145,7 +145,7 @@ Developers who use AI coding agents daily and keep re-explaining the same decisi
 
 ### How can I give Claude Code persistent memory across sessions?
 
-Install engram with `pip install "engram[embeddings] @ git+https://github.com/hp-8/engram"`, then run `claude mcp add engram -- engram-mcp`. Claude Code will then record decisions, learnings and preferences through MCP and recall them in later sessions. No API keys or server are needed, and memory stays in a local SQLite file.
+Install engram with `pip install "agent-engram[embeddings] @ git+https://github.com/hp-8/engram"`, then run `claude mcp add engram -- engram-mcp`. Claude Code will then record decisions, learnings and preferences through MCP and recall them in later sessions. No API keys or server are needed, and memory stays in a local SQLite file.
 
 ### How can I give Cursor, Codex or Windsurf long-term memory?
 

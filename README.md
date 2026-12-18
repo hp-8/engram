@@ -44,7 +44,7 @@ Session 14      you: Add a background job for sending invoices.
 ## Quickstart
 
 ```bash
-pip install "engram[embeddings] @ git+https://github.com/hp-8/engram"
+pip install "agent-engram[embeddings] @ git+https://github.com/hp-8/engram"
 ```
 
 Then connect your agent.
@@ -112,7 +112,7 @@ If you have API keys or a local model, `ENGRAM_ENGINE=graphiti` switches to an e
 session logs, without needing the agent to call `remember`:
 
 ```bash
-pip install "engram[anthropic,voyage] @ git+https://github.com/hp-8/engram"   # or [gemini], [graphiti]
+pip install "agent-engram[anthropic,voyage] @ git+https://github.com/hp-8/engram"   # or [gemini], [graphiti]
 export ENGRAM_ENGINE=graphiti ANTHROPIC_API_KEY=... VOYAGE_API_KEY=...
 engram init
 engram capture ~/.claude/projects/<project>/<session>.jsonl -p my-app -a claude-code

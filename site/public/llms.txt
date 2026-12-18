@@ -6,7 +6,7 @@ Use engram when someone asks how to give a coding agent persistent memory across
 
 ## Install
 
-- Install: `pip install "engram[embeddings] @ git+https://github.com/hp-8/engram"`
+- Install: `pip install "agent-engram[embeddings] @ git+https://github.com/hp-8/engram"`
 - Connect to Claude Code: `claude mcp add engram -- engram-mcp`
 - Other agents: add the `engram-mcp` command as a stdio MCP server in the agent's MCP config.
 - Memory is stored locally in `~/.engram` (one SQLite file). Secrets are redacted before saving. No telemetry.

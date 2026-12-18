@@ -9,7 +9,7 @@ import { ArrowIcon, GitHubMark } from "./icons";
 gsap.registerPlugin(useGSAP);
 
 export const REPO = "https://github.com/hp-8/engram";
-export const INSTALL = `pip install "engram[embeddings] @ git+${REPO}"`;
+export const INSTALL = `pip install "agent-engram[embeddings] @ git+${REPO}"`;
 const HEADLINE = "Your coding agent forgets everything.";
 
 export function Hero() {
