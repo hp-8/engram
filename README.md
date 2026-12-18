@@ -10,12 +10,17 @@ the extraction. engram stores, ranks and forgets.
 ## Quickstart
 
 ```bash
-pip install -e .
+pip install -e ".[embeddings]"           # or just -e . for keyword search only
 claude mcp add engram -- engram-mcp      # or add engram-mcp to any MCP client
 ```
 
 That's it. The MCP server tells the agent when to `recall` and when to `remember`.
 Memory is one SQLite file in `~/.engram`.
+
+Recall is hybrid: keyword search plus small CPU embeddings (bge-small, about 70 MB, no GPU),
+so "background tasks" finds a note about the job queue. The model downloads once on first
+use. Without it, engram falls back to keyword search and only retries the download a day
+later. Set `ENGRAM_EMBEDDINGS=off` to skip it entirely.
 
 From the terminal:
 
@@ -83,7 +88,8 @@ Graphiti's telemetry is off by default.
 
 ```
 src/engram/
-  local_store.py     default engine: SQLite + full text search
+  local_store.py     default engine: SQLite, hybrid keyword + semantic recall
+  embeddings.py      optional CPU embeddings with graceful fallback
   graphiti_store.py  optional Graphiti engine
   engine.py          picks the engine
   records.py         record types and extraction instructions
@@ -97,6 +103,6 @@ src/engram/
 
 - [x] Agent does extraction, no keys needed
 - [x] Optional Graphiti engine: any LLM provider or local, embedded graph, session end hook
-- [ ] Small CPU embeddings for better recall than keyword search
+- [x] Hybrid recall: keyword search plus small CPU embeddings
 - [ ] Consolidation: merge near duplicate learnings into one stronger record
 - [ ] Proactive recall when a session starts in a project

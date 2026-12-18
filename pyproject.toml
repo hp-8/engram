@@ -8,6 +8,7 @@ requires-python = ">=3.11"
 dependencies = ["mcp>=2,<3"]
 
 [project.optional-dependencies]
+embeddings = ["fastembed>=0.10"]
 graphiti = ["graphiti-core[falkordblite]>=1.0,<2"]
 anthropic = ["graphiti-core[falkordblite,anthropic]>=1.0,<2"]
 gemini = ["graphiti-core[falkordblite,google-genai]>=1.0,<2"]
